@@ -227,6 +227,10 @@ class TestLiveImageBuilder:
 
         self.setup.import_cdroot_files.assert_called_once_with('temp_media_dir')
 
+        assert self.setup.setup_selinux_file_contexts.call_args_list == [
+            call(), call()
+        ]
+
         assert kiwi.builder.live.FileSystem.new.call_args_list == [
             call(
                 device_provider=self.loop, name='ext4',
