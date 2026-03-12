@@ -15,12 +15,18 @@
 # You should have received a copy of the GNU General Public License
 # along with kiwi.  If not, see <http://www.gnu.org/licenses/>
 #
+import os
+import glob
 from typing import (
     Dict, NamedTuple
 )
 
 # project
+from kiwi.firmware import FirmWare
 from kiwi.bootloader.config.base import BootLoaderConfigBase
+from kiwi.defaults import Defaults
+from kiwi.utils.os_release import OsRelease
+from kiwi.exceptions import KiwiKernelLookupError
 
 target_type = NamedTuple(
     'target_type', [
@@ -56,11 +62,15 @@ class BootLoaderSpecBase(BootLoaderConfigBase):
         Store custom arguments in an instance dict and initialize
         target identifiers
         """
+        self.entries_dir = Defaults.get_bls_loader_entries_dir()
         self.target = target_type(
             disk='disk', install='install(iso)', live='live(iso)'
         )
         self.custom_args = custom_args
         self.timeout = self.get_boot_timeout_seconds()
+        self.disk_type = self.xml_state.get_build_type_bootloader_targettype()
+        self.disk_blocksize = self.xml_state.build_type.get_target_blocksize()
+        self.firmware = FirmWare(self.xml_state)
         self.cmdline = ''
 
     def write(self) -> None:
@@ -76,6 +86,19 @@ class BootLoaderSpecBase(BootLoaderConfigBase):
         no setting to sysconfig/bootloader will be made
         """
         pass
+
+    def write_meta_data(
+        self, root_device=None, write_device=None, boot_options=''
+    ):
+        """
+        For bootloaders following the bootloader spec take over
+        the cmdline options and store them for later use
+
+        :param string root_device: unused
+        :param string write_device: unused
+        :param string boot_options: kernel options as string
+        """
+        self.cmdline = f'{self.cmdline} {boot_options}'.strip()
 
     def setup_disk_image_config(
         self, boot_uuid: str = '', root_uuid: str = '', hypervisor: str = '',
@@ -99,7 +122,7 @@ class BootLoaderSpecBase(BootLoaderConfigBase):
         self.custom_args['kernel'] = kernel
         self.custom_args['initrd'] = initrd
         self.custom_args['boot_options'] = boot_options
-        self.cmdline = ' '.join(
+        plus_cmdline = ' '.join(
             [
                 self.get_boot_cmdline(
                     boot_options.get('root_device'),
@@ -107,6 +130,7 @@ class BootLoaderSpecBase(BootLoaderConfigBase):
                 )
             ]
         )
+        self.cmdline = f'{self.cmdline} {plus_cmdline}'.strip()
         self.setup_loader(self.target.disk)
 
     def setup_install_image_config(
@@ -142,12 +166,13 @@ class BootLoaderSpecBase(BootLoaderConfigBase):
         pass
 
     def setup_disk_boot_images(
-        self, boot_uuid: str, lookup_path: str = ''
+        self, boot_uuid: str, efi_uuid: str = '', lookup_path: str = ''
     ) -> None:
         """
         Create bootloader image(s) for disk boot
 
-        :param string mbrid: unused
+        :param string boot_uuid: unused
+        :param string efi_uuid: unused
         :param str lookup_path: unused
 
         Targeted to bootloader spec interface
@@ -218,3 +243,30 @@ class BootLoaderSpecBase(BootLoaderConfigBase):
         Implementation in specialized loader class
         """
         raise NotImplementedError
+
+    def get_entry_name(self) -> str:
+        """
+        Construct entry filename of the form
+        [OS_release_ID]-[kernel-version].conf or use the
+        naming policy of an existing entries file
+
+        :return: file basename
+
+        :rtype: str
+        """
+        os_release = OsRelease(self.root_dir)
+        try:
+            kernel_name = os.path.basename(
+                list(glob.iglob(f'{self.root_dir}/lib/modules/*'))[0]
+            )
+        except Exception as issue:
+            raise KiwiKernelLookupError(
+                'Kernel lookup in {0}/lib/modules failed with: {1}'.format(
+                    self.root_dir, issue
+                )
+            )
+        entry_filename = f'{os_release.get("ID")}-{kernel_name}.conf'
+        for dist_entry in glob.iglob(f'{self.root_dir}/{self.entries_dir}/*'):
+            entry_filename = os.path.basename(dist_entry)
+            break
+        return entry_filename

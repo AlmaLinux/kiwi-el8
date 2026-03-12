@@ -571,6 +571,17 @@ class Defaults:
         return 'grub2'
 
     @staticmethod
+    def get_bls_loader_entries_dir() -> str:
+        """
+        Provide default loader entries directory for BLS loaders
+
+        :return: directory name
+
+        :rtype: str
+        """
+        return '/boot/loader/entries'
+
+    @staticmethod
     def get_grub_boot_directory_name(lookup_path):
         """
         Provides grub2 data directory name in boot/ directory

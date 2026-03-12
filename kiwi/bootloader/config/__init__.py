@@ -49,7 +49,8 @@ class BootLoaderConfig(metaclass=ABCMeta):
             'grub2': {'grub2': 'BootLoaderConfigGrub2'},
             'grub2_s390x_emu': {'grub2': 'BootLoaderConfigGrub2'},
             'isolinux': {'isolinux': 'BootLoaderConfigIsoLinux'},
-            'systemd_boot': {'systemd_boot': 'BootLoaderSystemdBoot'}
+            'systemd_boot': {'systemd_boot': 'BootLoaderSystemdBoot'},
+            'zipl': {'zipl': 'BootLoaderZipl'}
         }
         try:
             (bootloader_namespace, bootloader_name) = \

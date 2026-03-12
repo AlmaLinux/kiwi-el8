@@ -17,7 +17,7 @@
 #
 import os
 from typing import (
-    List, Optional, Any, Dict, NamedTuple
+    List, Optional, Any, Dict, NamedTuple, Union
 )
 import re
 import logging
@@ -1122,6 +1122,47 @@ class XMLState:
         if bootloader:
             return bootloader.get_use_disk_password()
         return False
+
+    def get_build_type_bootloader_securelinux_section(self) -> List[Any]:
+        """
+        First securelinux section from the build
+        type bootloader section
+
+        :return: <securelinux> section reference
+
+        :rtype: xml_parse::securelinux
+        """
+        bootloader_section = self.get_build_type_bootloader_section()
+        bootloader_securelinux_section = []
+        get_securelinux = getattr(
+            bootloader_section, 'get_securelinux', None
+        )
+        if get_securelinux and get_securelinux():
+            bootloader_securelinux_section = get_securelinux()
+        return bootloader_securelinux_section
+
+    def get_host_key_certificates(
+        self
+    ) -> Union[List[Dict[str, List[str]]], List[Dict[str, str]]]:
+        cc_result = []
+        cc_certificates: Dict[str, List[str]] = {}
+        securelinux_list = \
+            self.get_build_type_bootloader_securelinux_section()
+        for securelinux in securelinux_list:
+            cc_certificates = {
+                'hkd_cert': [],
+                'hkd_revocation_list': [],
+                'hkd_ca_cert': securelinux.get_hkd_ca_cert(),
+                'hkd_sign_cert': securelinux.get_hkd_sign_cert()
+            }
+            for hkd_cert in securelinux.get_hkd_cert():
+                cc_certificates['hkd_cert'].append(hkd_cert.get_name())
+            for hkd_revocation_list in securelinux.get_hkd_revocation_list():
+                cc_certificates['hkd_revocation_list'].append(
+                    hkd_revocation_list.get_name()
+                )
+            cc_result.append(cc_certificates)
+        return cc_result
 
     def get_build_type_oemconfig_section(self) -> Any:
         """
