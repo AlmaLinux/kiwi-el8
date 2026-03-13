@@ -2741,7 +2741,7 @@ div {
         ## user which can be done by using the editbootinstall and
         ## editbootconfig custom scripts
         attribute name {
-            "grub2" | "isolinux" | "grub2_s390x_emu" | "systemd_boot" | "custom"
+            "grub2" | "isolinux" | "grub2_s390x_emu" | "systemd_boot" | "custom" | "zipl"
         }
         >> sch:pattern [ id = "loader_name" is-a = "bootloader_image_type"
             sch:param [ name = "attr" value = "name" ]
@@ -2785,7 +2785,7 @@ div {
         attribute timeout { xsd:nonNegativeInteger }
         >> sch:pattern [ id = "timeout" is-a = "bootloader_name_type"
             sch:param [ name = "attr" value = "timeout" ]
-            sch:param [ name = "types" value = "grub2 isolinux grub2_s390x_emu systemd_boot" ]
+            sch:param [ name = "types" value = "grub2 isolinux grub2_s390x_emu systemd_boot zipl" ]
         ]
     k.bootloader.timeout_style.attribute =
         ## Specifies the boot timeout style to control the way in which
@@ -2805,11 +2805,11 @@ div {
         ## devices use SCSI, for  emulated DASD devices use FBA,
         ## for 4k DASD devices use CDL
         attribute targettype {
-            "FBA" | "SCSI" | "CDL"
+            "FBA" | "SCSI" | "CDL" | "GPT"
         }
         >> sch:pattern [ id = "targettype" is-a = "bootloader_name_type"
             sch:param [ name = "attr" value = "targettype" ]
-            sch:param [ name = "types" value = "grub2_s390x_emu" ]
+            sch:param [ name = "types" value = "grub2_s390x_emu zipl" ]
         ]
     k.bootloader.use_disk_password.attribute =
         ## When /boot is encrypted, make the boot loader store the
@@ -2831,7 +2831,8 @@ div {
         ## and to provide configuration parameters for it
         element bootloader {
             k.bootloader.attlist &
-            k.bootloadersettings?
+            k.bootloadersettings? &
+            k.securelinux*
         }
 }
 
@@ -3090,6 +3091,74 @@ div {
             k.shimoption* &
             k.installoption* &
             k.configoption*
+        }
+}
+
+#==========================================
+# main block: <securelinux>
+#
+div {
+    sch:pattern [
+        abstract = "true"
+        id = "securelinux_loader_requirement"
+        sch:rule [
+            context = "securelinux"
+            sch:assert [
+                test = "../@name='zipl' or ../@name='grub2-s390x-emu'"
+                "<securelinux> section only available for the "
+                "bootloader types: zipl and grub2-s390x-emu"
+            ]
+        ]
+    ]
+    k.securelinux.hkd_ca_cert.attribute =
+        attribute hkd_ca_cert { text }
+    k.securelinux.hkd_sign_cert.attribute =
+        attribute hkd_sign_cert { text }
+    k.securelinux.attlist =
+        k.securelinux.hkd_ca_cert.attribute &
+        k.securelinux.hkd_sign_cert.attribute
+    k.securelinux =
+        ## securelinux contains all elements to describe
+        ## data required to setup a secure linux execution
+        ## process for the individual architecture in the scope
+        ## of the bootloader process
+        element securelinux {
+            k.securelinux.attlist &
+            k.hkd_cert+ &
+            k.hkd_revocation_list*
+        }
+        >> sch:pattern [
+            id = "bootloader_matches" is-a = "securelinux_loader_requirement"
+        ]
+}
+
+#==========================================
+# common element <hkd_cert>
+#
+div {
+    k.hkd_cert.name.attribute =
+        attribute name { text }
+    k.hkd_cert.attlist =
+        k.hkd_cert.name.attribute
+    k.hkd_cert =
+        element hkd_cert {
+            k.hkd_cert.attlist,
+            empty
+        }
+}
+
+#==========================================
+# common element <hkd_revocation_list>
+#
+div {
+    k.hkd_revocation_list.name.attribute =
+        attribute name { text }
+    k.hkd_revocation_list.attlist =
+        k.hkd_revocation_list.name.attribute
+    k.hkd_revocation_list =
+        element hkd_revocation_list {
+            k.hkd_revocation_list.attlist,
+            empty
         }
 }
 

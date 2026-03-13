@@ -17,6 +17,12 @@ class TestBootLoaderSystemdBoot:
         self.state.xml_data.get_name.return_value = 'image-name'
         self.state.get_image_version.return_value = 'image-version'
         self.state.build_type.get_efifatimagesize.return_value = None
+        self.state.build_type.get_firmware.return_value = None
+        self.state.build_type.get_efipartsize.return_value = None
+        self.state.build_type.get_efiparttable.return_value = None
+        self.state.build_type.get_target_blocksize.return_value = None
+        self.state.get_build_type_bootloader_targettype.return_value = None
+        self.state.get_build_type_bootloader_name.return_value = 'systemd_boot'
         self.bootloader = BootLoaderSystemdBoot(self.state, 'root_dir')
         self.bootloader.custom_args['kernel'] = None
         self.bootloader.custom_args['initrd'] = None

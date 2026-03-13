@@ -90,3 +90,6 @@ target/
 # Rust
 Cargo.lock
 vendor/
+
+*.rpm
+kiwi-descriptions

@@ -379,6 +379,12 @@ class KiwiKernelLookupError(KiwiError):
     """
 
 
+class KiwiOSReleaseImportError(KiwiError):
+    """
+    Exception raised if the os-release file could not be imported
+    """
+
+
 class KiwiLiveBootImageError(KiwiError):
     """
     Exception raised if an attempt was made to use an
